@@ -1,0 +1,162 @@
+{
+  "analysis": {
+    "brandName": "Acme",
+    "summary": "Een heldere B2B-merkidentiteit met strakke typografie.",
+    "colors": [
+      { "name": "Primary", "hex": "#1A1A1A", "usage": "tekst" },
+      { "name": "Accent", "hex": "#E85D04", "usage": "cta" },
+      { "name": "Background", "hex": "#F7F5F2", "usage": "vlakken" }
+    ],
+    "typography": [
+      { "fontFamily": "Inter", "weight": "700", "usage": "koppen" },
+      { "fontFamily": "Inter", "weight": "400", "usage": "body" }
+    ],
+    "toneOfVoice": ["helder", "direct"],
+    "visualStyle": ["strak", "editorial"],
+    "layoutGuidelines": ["ruimte", "asymmetrisch"],
+    "imageGuidelines": ["fotografie"],
+    "logoGuidelines": ["ruimte rondom"],
+    "logoVariants": [],
+    "brandMark": "Abstracte A-monogram",
+    "graphicElements": [],
+    "photographyStyle": ["documentair"],
+    "iconography": ["lijniconen"],
+    "compositionNotes": ["asymmetrisch"],
+    "whitespaceNotes": ["ruim"],
+    "buttonStyles": ["rechthoekig"],
+    "borderStyles": ["1px neutraal"],
+    "shapes": ["rechthoeken"],
+    "illustrationStyle": [],
+    "dos": ["gebruik primary spaarzaam"],
+    "donts": ["geen schaduwen"],
+    "internalNotesToIgnore": [],
+    "targetAudience": ["B2B"],
+    "missingInformation": []
+  },
+  "plan": {
+    "conceptName": "Acme homepage fixture",
+    "conceptSummary": "Opgeslagen generation JSON voor lokale renderer-tests zonder Claude.",
+    "designDirection": {
+      "style": "strak editorial",
+      "layoutApproach": "secties met asymmetrische hero",
+      "spacingApproach": "ruim",
+      "imageDirection": "fotografie"
+    },
+    "navigation": [
+      { "label": "Home" },
+      { "label": "Diensten" },
+      { "label": "Over" },
+      { "label": "Contact" }
+    ],
+    "sections": [
+      {
+        "id": "header",
+        "type": "header",
+        "eyebrow": "",
+        "heading": "Acme",
+        "body": "",
+        "items": [],
+        "primaryCta": { "label": "Contact", "target": "#contact" },
+        "secondaryCta": { "label": "", "target": "" },
+        "imageBrief": "",
+        "backgroundColorReference": "Background",
+        "textColorReference": "Primary",
+        "layoutVariant": "default"
+      },
+      {
+        "id": "hero",
+        "type": "hero",
+        "eyebrow": "Merkplatform",
+        "heading": "Bouw merken die blijven hangen",
+        "body": "Acme helpt B2B-teams om hun merk consistent en scherp neer te zetten, van homepage tot campagne.",
+        "items": [],
+        "primaryCta": { "label": "Bekijk aanpak", "target": "#aanpak" },
+        "secondaryCta": { "label": "Cases", "target": "#cases" },
+        "imageBrief": "Documentaire foto van een creatief team aan het werk",
+        "backgroundColorReference": "Background",
+        "textColorReference": "Primary",
+        "layoutVariant": "text-left-image-right"
+      },
+      {
+        "id": "intro",
+        "type": "intro",
+        "eyebrow": "Over Acme",
+        "heading": "Heldere merksystemen",
+        "body": "We combineren strategie, design en content tot één samenhangend merkverhaal.",
+        "items": [
+          { "title": "Strategie", "text": "Positionering en boodschapstructuur." },
+          { "title": "Design", "text": "Visuele systemen die schalen." },
+          { "title": "Content", "text": "Tekst en beeld in één lijn." }
+        ],
+        "primaryCta": { "label": "", "target": "" },
+        "secondaryCta": { "label": "", "target": "" },
+        "imageBrief": "",
+        "backgroundColorReference": "Background",
+        "textColorReference": "Primary",
+        "layoutVariant": "default"
+      },
+      {
+        "id": "cards",
+        "type": "cards",
+        "eyebrow": "Diensten",
+        "heading": "Wat we doen",
+        "body": "Drie kerncapaciteiten voor merkgroei.",
+        "items": [
+          { "title": "Brand systems", "text": "Richtlijnen, componenten en templates." },
+          { "title": "Campaign kits", "text": "Social, display en landing in sync." },
+          { "title": "Enablement", "text": "Teams die zelf consistent blijven." }
+        ],
+        "primaryCta": { "label": "", "target": "" },
+        "secondaryCta": { "label": "", "target": "" },
+        "imageBrief": "",
+        "backgroundColorReference": "Background",
+        "textColorReference": "Primary",
+        "layoutVariant": "three-columns"
+      },
+      {
+        "id": "content",
+        "type": "content",
+        "eyebrow": "Werkwijze",
+        "heading": "Van insight naar interface",
+        "body": "We starten bij het brandbook, vertalen richtlijnen naar layouts, en leveren bewerkbare Figma-frames.",
+        "items": [],
+        "primaryCta": { "label": "Meer over proces", "target": "#proces" },
+        "secondaryCta": { "label": "", "target": "" },
+        "imageBrief": "Close-up van een brandbook spread",
+        "backgroundColorReference": "Background",
+        "textColorReference": "Primary",
+        "layoutVariant": "text-image"
+      },
+      {
+        "id": "cta",
+        "type": "cta",
+        "eyebrow": "Volgende stap",
+        "heading": "Klaar voor een scherper merk?",
+        "body": "Plan een intake en we zetten je brandbook om in concrete visuals.",
+        "items": [],
+        "primaryCta": { "label": "Plan intake", "target": "#contact" },
+        "secondaryCta": { "label": "Download overview", "target": "#download" },
+        "imageBrief": "",
+        "backgroundColorReference": "Primary",
+        "textColorReference": "Background",
+        "layoutVariant": "default"
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "eyebrow": "",
+        "heading": "Acme",
+        "body": "Amsterdam · brand systems for B2B",
+        "items": [],
+        "primaryCta": { "label": "", "target": "" },
+        "secondaryCta": { "label": "", "target": "" },
+        "imageBrief": "",
+        "backgroundColorReference": "Primary",
+        "textColorReference": "Background",
+        "layoutVariant": "default"
+      }
+    ],
+    "warnings": [],
+    "missingInformation": []
+  }
+}

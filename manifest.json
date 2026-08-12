@@ -1,0 +1,15 @@
+{
+  "name": "BRA2 Visual Generator",
+  "id": "bra2-visual-generator",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": [
+      "http://localhost:8787"
+    ]
+  }
+}

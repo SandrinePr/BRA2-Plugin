@@ -1,0 +1,30 @@
+{
+  "name": "bra2-visual-generator",
+  "version": "0.1.0",
+  "description": "Figma plugin foundation for the BRA2 Visual Generator",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:team": "node scripts/build-team.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit && npm run typecheck --prefix backend",
+    "typecheck:plugin": "tsc --noEmit",
+    "typecheck:backend": "npm run typecheck --prefix backend",
+    "test": "npm run test:plugin && npm run test:backend",
+    "test:plugin": "tsx --test tests/**/*.test.ts",
+    "test:backend": "npm test --prefix backend",
+    "check": "npm run typecheck && npm test && npm run build",
+    "backend:dev": "npm run dev --prefix backend",
+    "backend:start": "npm run start --prefix backend"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.109.0",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.2.108"
+  }
+}

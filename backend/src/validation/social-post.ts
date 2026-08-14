@@ -1,15 +1,18 @@
 import type { Tool } from '@anthropic-ai/sdk/resources/messages';
 import { z } from 'zod';
-import type { SocialMediaPack } from '../../../shared/social-post.js';
+import type { SocialMediaPack, SocialMediaSettings, SocialPostPlan } from '../../../shared/social-post.js';
 import {
   SOCIAL_FORMAT_SIZES,
   SOCIAL_MEDIA_MAX_POSTS,
   SOCIAL_MEDIA_MIN_POSTS,
   SOCIAL_POST_FORMATS,
   SOCIAL_POST_LAYOUT_VARIANTS,
+  buildExpectedSocialFormats,
+  normalizeSocialMediaSettings,
   normalizeSocialPostFormat,
   normalizeSocialPostLayoutVariant,
   resolveSocialFormatSize,
+  totalSocialMediaCount,
 } from '../../../shared/social-post.js';
 
 const postSchema = z.object({
@@ -51,7 +54,14 @@ export const socialMediaPackSchema = z.object({
   missingInformation: z.array(z.string()),
 });
 
-export function validateSocialPostPlan(value: unknown): SocialMediaPack {
+export function validateSocialPostPlan(
+  value: unknown,
+  settingsInput?: SocialMediaSettings,
+): SocialMediaPack {
+  const settings = settingsInput ? normalizeSocialMediaSettings(settingsInput) : null;
+  const counts = settings?.counts ?? null;
+  const expectedTotal = counts ? totalSocialMediaCount(counts) : null;
+
   if (!value || typeof value !== 'object') {
     return socialMediaPackSchema.parse(value);
   }
@@ -105,13 +115,13 @@ export function validateSocialPostPlan(value: unknown): SocialMediaPack {
         String(post.layoutVariant ?? ''),
       ),
       backgroundColorReference: String(post.backgroundColorReference ?? 'Primary'),
-      accentColorReference: String(post.accentColorReference ?? 'Primary'),
+      accentColorReference: String(post.accentColorReference ?? 'Accent'),
       textColorReference: String(post.textColorReference ?? 'Primary'),
       imageBrief: String(post.imageBrief ?? ''),
     };
   });
 
-  return socialMediaPackSchema.parse({
+  const pack = socialMediaPackSchema.parse({
     conceptName: String(root.conceptName ?? 'Social Media'),
     conceptSummary: String(root.conceptSummary ?? ''),
     posts,
@@ -122,6 +132,62 @@ export function validateSocialPostPlan(value: unknown): SocialMediaPack {
       ? root.missingInformation.map(String)
       : [],
   });
+
+  if (settings && expectedTotal != null) {
+    assertSocialMediaPack(pack.posts, settings, expectedTotal);
+  }
+
+  return pack;
+}
+
+function assertSocialMediaPack(
+  posts: SocialPostPlan[],
+  settings: SocialMediaSettings,
+  expectedTotal: number,
+): void {
+  if (posts.length !== expectedTotal) {
+    throw new Error(
+      `Social pack heeft ${posts.length} items; verwacht ${expectedTotal}.`,
+    );
+  }
+
+  const { counts } = settings;
+  const instagramCount = posts.filter(
+    (post) => post.format === 'instagram-feed',
+  ).length;
+  const linkedinCount = posts.filter(
+    (post) => post.format === 'linkedin-post',
+  ).length;
+  const storyCount = posts.filter((post) => post.format === 'instagram-story').length;
+  const reelCount = posts.filter((post) => post.format === 'instagram-reel').length;
+
+  if (
+    instagramCount !== counts.instagramPosts ||
+    linkedinCount !== counts.linkedinPosts ||
+    storyCount !== counts.stories ||
+    reelCount !== counts.reels
+  ) {
+    throw new Error(
+      `Verkeerde format-verdeling: ${instagramCount} Instagram, ${linkedinCount} LinkedIn, ${storyCount} story, ${reelCount} reel — verwacht ${counts.instagramPosts}/${counts.linkedinPosts}/${counts.stories}/${counts.reels}.`,
+    );
+  }
+
+  const expectedFormats = buildExpectedSocialFormats(settings).sort().join(',');
+  const actualFormats = posts.map((post) => post.format).sort().join(',');
+  if (expectedFormats !== actualFormats) {
+    throw new Error(
+      `Format-lijst komt niet overeen. Verwacht: ${expectedFormats}. Ontvangen: ${actualFormats}.`,
+    );
+  }
+
+  for (const post of posts) {
+    const size = resolveSocialFormatSize(post.format);
+    if (post.width !== size.width || post.height !== size.height) {
+      throw new Error(
+        `Formaat ${post.format} moet ${size.width}×${size.height} zijn, niet ${post.width}×${post.height}.`,
+      );
+    }
+  }
 }
 
 const postToolSchema = {

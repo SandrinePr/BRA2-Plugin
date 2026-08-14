@@ -4,7 +4,7 @@ import type {
   WebsiteConceptPlan,
 } from '../../../shared/website-concept-plan';
 import { apiUrl } from '../../config';
-import { ApiClientError, postJson } from '../api/client';
+import { ApiClientError, GENERATION_TIMEOUT_MS, postJson } from '../api/client';
 
 const WEBSITE_CONCEPT_USER_ERROR =
   'De website kon niet worden opgebouwd. Probeer het opnieuw.';
@@ -27,7 +27,7 @@ export async function requestWebsiteConceptPlan(input: {
         analysis: input.analysis,
         fileName: input.fileName,
       },
-      timeoutMs: 180_000,
+      timeoutMs: GENERATION_TIMEOUT_MS,
       fallbackErrorMessage: WEBSITE_CONCEPT_USER_ERROR,
       parseResponse: (payload) => {
         const plan = (payload as GenerateWebsiteConceptSuccessResponse | null)?.plan;

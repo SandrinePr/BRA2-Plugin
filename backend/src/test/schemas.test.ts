@@ -82,14 +82,61 @@ describe('Social Media schema', () => {
     assert.equal(plan.posts[0].layoutVariant, 'photo-dominant');
   });
 
-  it('rejects packs with too few posts', () => {
+  it('rejects empty packs', () => {
     assert.throws(() =>
       validateSocialPostPlan(
         makeValidSocialPostPlan({
-          posts: [makeValidSocialPostPlan().posts[0]],
+          posts: [],
         }),
       ),
     );
+  });
+
+  it('validates exact counts per template type', () => {
+    const plan = validateSocialPostPlan(
+      {
+        conceptName: 'Pack',
+        conceptSummary: 'Test',
+        posts: [
+          { ...makeValidSocialPostPlan().posts[0], format: 'instagram-feed' },
+          { ...makeValidSocialPostPlan().posts[1], format: 'instagram-feed' },
+          { ...makeValidSocialPostPlan().posts[2], format: 'instagram-feed' },
+          {
+            ...makeValidSocialPostPlan().posts[0],
+            postKey: 'linkedin-1',
+            format: 'linkedin-post',
+          },
+          {
+            ...makeValidSocialPostPlan().posts[1],
+            postKey: 'linkedin-2',
+            format: 'linkedin-post',
+          },
+          {
+            ...makeValidSocialPostPlan().posts[2],
+            format: 'instagram-story',
+          },
+          {
+            ...makeValidSocialPostPlan().posts[0],
+            postKey: 'reel-1',
+            format: 'instagram-reel',
+          },
+        ],
+        warnings: [],
+        missingInformation: [],
+      },
+      {
+        counts: {
+          instagramPosts: 3,
+          linkedinPosts: 2,
+          stories: 1,
+          reels: 1,
+        },
+      },
+    );
+    assert.equal(plan.posts.length, 7);
+    assert.equal(plan.posts[0].width, 1080);
+    assert.equal(plan.posts[0].height, 1440);
+    assert.equal(plan.posts[3].height, 1350);
   });
 });
 

@@ -137,9 +137,10 @@ function makeSocialPost(
   ] as const;
   const format = formats[index % formats.length];
   const sizes: Record<string, { width: number; height: number }> = {
-    'instagram-feed': { width: 1080, height: 1350 },
+    'instagram-feed': { width: 1080, height: 1440 },
     'instagram-story': { width: 1080, height: 1920 },
-    'linkedin-post': { width: 1200, height: 1270 },
+    'instagram-reel': { width: 1080, height: 1920 },
+    'linkedin-post': { width: 1080, height: 1350 },
     'facebook-post': { width: 1080, height: 1080 },
     'quote-card': { width: 1080, height: 1080 },
   };

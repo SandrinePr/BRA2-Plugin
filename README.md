@@ -1,353 +1,334 @@
 # BRA2 Visual Generator
 
-Figma-plugin + lokale Express-backend die een tekst-PDF brandbook uitleest (lokaal of via SharePoint), met Claude analyseert, en daaruit bewerkbare Figma-ontwerpen genereert.
+Figma-plugin die een brandbook-PDF analyseert (tekst + pagina-beelden via Claude) en daaruit bewerkbare Figma-ontwerpen genereert.
 
-## Wat werkt nu (fase 1)
+**Bron:** lokale PDF-upload of SharePoint (via centrale backend).
 
-- Bronkeuze: **lokale PDF** of **SharePoint**
-- PDF selecteren/downloaden en tekst uitlezen (geen OCR)
-- Brandbook analyseren via Claude (lokale backend)
-- Brand Guide genereren
-- Website Concept genereren (voorlopig alleen homepage)
-- AI-homepage genereren
-- Social Media genereren (Instagram 1080×1350)
-- Meta Campaign genereren (display 1200×628)
-- Business Card (Coming Soon)
+---
 
-**Nog niet:** OCR, AI-beelden, permanente kennisbank, automatische SharePoint-sync op interval, dashboard/projectbeheer.
+## Voor wie is deze README?
+
+| Rol | Start hier |
+|-----|------------|
+| **Colleague / designer** | [Gebruik als collega](#gebruik-als-collega-geen-terminal) |
+| **IT / deployment** | [Productie deployen](#productie-deployen) |
+| **Developer** | [Lokaal ontwikkelen](#lokaal-ontwikkelen) |
+
+---
+
+## Wat doet de plugin?
+
+1. Brandbook laden (PDF van je computer of SharePoint)
+2. **Brandbook analyseren** — kleuren, typografie, tone of voice, logo’s, enz.
+3. Generators gebruiken om Figma-frames te maken
+
+### Generators
+
+| Generator | Output |
+|-----------|--------|
+| **Brand Guide** | Overzichtsframe uit de analyse (geen extra Claude-call) |
+| **Website Concept** | Meerdere pagina’s (homepage, over ons, contact, …) |
+| **Social Media** | Pack van 3–5 posts (Instagram feed/story, LinkedIn, …) |
+| **Meta Campaign** | 3 advertentie-varianten (A/B/C), conversion-focused |
+| **Business Card** | Visitekaartje (voor- en achterkant) |
+
+### Wat nog niet kan
+
+- OCR voor gescande PDF’s (alleen embedded tekst)
+- AI-gegenereerde foto’s (wel placeholders en image briefs)
+- Permanente opslag van analyses (sessie-gebaseerd)
+- Automatische SharePoint-sync op interval
+
+---
+
+## Gebruik als collega (geen terminal)
+
+Je hebt **alleen Figma** nodig. Geen npm, geen `.env`, geen lokale server.
+
+### Stappen
+
+1. Open Figma → **Plugins** → **BRA2 Visual Generator**
+2. Kies een brandbook:
+   - **Lokale PDF** — bestand van je computer, of
+   - **SharePoint** — navigeer naar `04. Branding` → `01. Brandbook`
+3. Klik **Brandbook analyseren** en **wacht 2–5 minuten** (eerste keer kan langer duren)
+4. Kies een generator (Brand Guide, Website Concept, …)
+
+### Verwachte wachttijden
+
+| Actie | Duur |
+|-------|------|
+| Brandbook analyseren | 2–5 min (18 pagina-beelden + Claude) |
+| Website / Social / Campaign / Business Card | 1–3 min per generator |
+
+**Tip:** klik niet opnieuw tijdens het laden — dan begint alles opnieuw.
+
+### Veelvoorkomende meldingen
+
+| Melding | Oorzaak | Wat doen |
+|---------|---------|----------|
+| *De aanvraag duurde te lang* | Analyse duurde langer dan verwacht | Opnieuw proberen; 3–5 min wachten |
+| *De analyse-service is tijdelijk niet bereikbaar* | Backend offline of cold start (Render) | 1 min wachten, opnieuw proberen; anders IT |
+| *Deze PDF bevat geen uitleesbare tekst* | Gescande PDF zonder tekstlaag | Andere PDF proberen (tekst-PDF) |
+
+---
+
+## Productie deployen
+
+De plugin praat altijd met een **centrale backend** (Claude + SharePoint). Collega’s verbinden nooit rechtstreeks met Anthropic of Microsoft.
+
+### Architectuur
+
+```
+Figma-plugin  →  Express-backend (Render/Azure)  →  Claude API
+                              ↓
+                        SharePoint / Graph
+```
+
+**Productie-backend:** `https://bra2-visual-api.onrender.com`
+
+### 1. Backend hosten (eenmalig)
+
+Deploy de **hele repo** (backend importeert `shared/` uit de root).
+
+| Platform | Build command | Start command |
+|----------|---------------|---------------|
+| **Render** (huidige setup) | `npm install --prefix backend` | `npm run start --prefix backend` |
+
+**Environment variables** (zelfde als `backend/.env.example`):
+
+```env
+ANTHROPIC_API_KEY=...
+PORT=10000
+CLAUDE_MODEL=claude-sonnet-4-5
+MAX_BRANDBOOK_TEXT_LENGTH=80000
+
+MICROSOFT_TENANT_ID=...
+MICROSOFT_CLIENT_ID=...
+MICROSOFT_CLIENT_SECRET=...
+SHAREPOINT_SITE_ID=...
+SHAREPOINT_DRIVE_ID=...
+SHAREPOINT_ROOT_FOLDER_ID=...
+```
+
+Controleer na deploy:
+
+```text
+GET https://jouw-backend/health  →  { "ok": true }
+```
+
+> **Render gratis plan:** de server slaapt na inactiviteit. De eerste request kan ~1 minuut extra duren. Overweeg een betaald plan of een cron die `/health` elke 10 min aanroept.
+
+### 2. Team-plugin bouwen (eenmalig)
+
+```powershell
+$env:API_BASE_URL="https://bra2-visual-api.onrender.com"
+npm run build:team
+```
+
+Dit zet `manifest.json` → `allowedDomains` op de backend-URL en bouwt `dist/`.
+
+### 3. Plugin publiceren in Figma
+
+1. Figma Desktop → **Plugins** → **Development** → **Publish**
+2. Publiceer als **organisatie-plugin** in jullie Figma-team
+3. Collega’s installeren de plugin één keer — klaar
+
+---
+
+## Lokaal ontwikkelen
+
+### Vereisten
+
+- Node.js 20+
+- Figma Desktop
+- Anthropic API-key (in `backend/.env`)
+
+### Installatie
+
+```bash
+npm install
+npm install --prefix backend
+cp backend/.env.example backend/.env   # vul ANTHROPIC_API_KEY in
+```
+
+### Backend starten
+
+```bash
+npm run backend:dev
+```
+
+Standaard: `http://localhost:8787` — test met `GET /health`.
+
+### Plugin bouwen en importeren
+
+```bash
+npm run build          # eenmalig
+npm run watch          # bij codewijzigingen
+```
+
+Figma → **Plugins** → **Development** → **Import plugin from manifest…** → kies `manifest.json`.
+
+### Development-flow
+
+1. `npm run backend:dev` (terminal 1)
+2. `npm run watch` (terminal 2)
+3. Plugin herladen in Figma na wijzigingen
+4. Brandbook laden → **Brandbook analyseren** → generator testen
+
+### Nuttige scripts
+
+```bash
+npm run build          # Plugin build (localhost API)
+npm run build:team     # Productie-build (API_BASE_URL verplicht)
+npm run watch          # Plugin watch-modus
+npm run typecheck      # TypeScript plugin + backend
+npm test               # Unit tests (plugin + backend)
+npm run check          # typecheck + tests + build
+npm run backend:dev    # Backend met hot reload
+npm run backend:start  # Backend eenmalig
+```
+
+### API-base-URL
+
+| Omgeving | Hoe instellen |
+|----------|---------------|
+| Lokaal (default) | `http://localhost:8787` — geen extra config |
+| Productie | `$env:API_BASE_URL="https://..."; npm run build:team` |
+
+De URL wordt ingebakken in `dist/` via `src/config.ts`. Secrets staan **nooit** in de plugin.
+
+---
+
+## SharePoint instellen
+
+SharePoint is **optioneel**. Lokale PDF-upload werkt altijd, ook zonder Microsoft-config.
+
+### Overzicht
+
+- Microsoft-credentials staan **alleen** in de backend (`.env` / Render environment)
+- De plugin praat **niet** rechtstreeks met Graph — alles via onze API
+- Gebruiker navigeert zelf: Accounts → klantmap → `04. Branding` → `01. Brandbook`
+
+### 1. Entra ID-appregistratie
+
+1. [Microsoft Entra admin center](https://entra.microsoft.com/) → **App registrations** → **New registration**
+2. **Certificates & secrets** → client secret aanmaken
+3. Noteer:
+   - Directory (tenant) ID → `MICROSOFT_TENANT_ID`
+   - Application (client) ID → `MICROSOFT_CLIENT_ID`
+   - Secret value → `MICROSOFT_CLIENT_SECRET`
+
+### 2. Application permissions
+
+Voeg **application permissions** toe (niet delegated):
+
+| Permission | Doel |
+|------------|------|
+| `Sites.Read.All` | Site/drive-items lezen |
+| of `Sites.Selected` + site-toegang | Alleen specifieke site (aanbevolen productie) |
+
+Admin consent is vereist. De backend gebruikt OAuth 2.0 client credentials.
+
+### 3. SharePoint-IDs
+
+| Variabele | Betekenis |
+|-----------|-----------|
+| `SHAREPOINT_SITE_ID` | Site-ID |
+| `SHAREPOINT_DRIVE_ID` | Documentbibliotheek (drive) |
+| `SHAREPOINT_ROOT_FOLDER_ID` | Startmap voor browse |
+
+**Root folder:**
+
+| Omgeving | Map |
+|----------|-----|
+| Test | `AAA - Test BRA2 Automation` |
+| Productie | `RRO - Accounts` |
+
+> `SHAREPOINT_BRANDBOOK_FOLDER_ID` is verouderd en wordt genegeerd.
+
+### 4. Testen
+
+```bash
+npm run backend:dev
+curl http://localhost:8787/api/sharepoint/items
+```
+
+In Figma: bron **SharePoint** → **Open SharePoint-mappen**.
+
+---
 
 ## Projectstructuur
 
 ```
 Plugin-BRA2-VisualGenerator/
 ├── src/                    # Figma plugin (sandbox + UI)
-│   ├── plugin/             # Figma sandbox (code.ts, message handlers)
-│   ├── ui/                 # Plugin UI (HTML/CSS/TS)
-│   ├── features/           # Brandbook + generation UI/flows
-│   ├── services/           # PDF, API-client, SharePoint-wrappers, analyse
-│   ├── shared/             # Plugin↔UI message types
-│   └── config.ts           # Centrale API_BASE_URL
-├── backend/                # Express + Claude + SharePoint/Graph
+│   ├── plugin/             # Figma sandbox
+│   ├── ui/                 # Plugin UI
+│   ├── features/           # Brandbook + generators
+│   └── services/           # PDF, API-client, SharePoint
+├── backend/                # Express + Claude + SharePoint
 │   └── src/
 │       ├── controllers/
 │       ├── services/claude/
 │       ├── services/sharepoint/
-│       ├── validation/
-│       └── test/
-├── shared/                 # Gedeelde contracts (plugin ↔ backend)
-├── scripts/build.mjs       # Plugin build (esbuild)
-├── tests/                  # Plugin-side unit tests
+│       └── validation/
+├── shared/                 # Gedeelde types (plugin ↔ backend)
+├── scripts/                # build.mjs, build-team.mjs
+├── tests/                  # Plugin unit tests
 ├── dist/                   # Gebouwde plugin (code.js, ui.html)
 └── manifest.json
 ```
 
-## Installatie
+Elke generator heeft een **eigen Claude-prompt en Figma-builder**. Alleen gedeelde helpers (kleuren, buttons, theme) worden hergebruikt. Brand Guide gebruikt een aparte pipeline (`frame-builder.ts`).
 
-```bash
-npm install
-npm install --prefix backend
-```
-
-## Backend `.env`
-
-Kopieer `backend/.env.example` naar `backend/.env` en vul in:
-
-```env
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-PORT=8787
-CLAUDE_MODEL=claude-sonnet-4-5
-MAX_BRANDBOOK_TEXT_LENGTH=80000
-
-MICROSOFT_TENANT_ID=
-MICROSOFT_CLIENT_ID=
-MICROSOFT_CLIENT_SECRET=
-SHAREPOINT_SITE_ID=
-SHAREPOINT_DRIVE_ID=
-SHAREPOINT_ROOT_FOLDER_ID=
-# SHAREPOINT_MAX_FILE_SIZE_BYTES=20971520
-```
-
-- **Anthropic-key** en **Microsoft-secrets** blijven **alleen** in de backend.
-- De Figma-plugin bevat **geen** Microsoft-credentials en praat alleen met onze backend.
-- Lokale PDF-upload blijft altijd beschikbaar, ook zonder SharePoint-config.
-
-## SharePoint / Microsoft Graph setup
-
-### 1. Entra ID-appregistratie
-
-1. Ga naar [Microsoft Entra admin center](https://entra.microsoft.com/) → **App registrations** → **New registration**
-2. Maak een app (naam vrij te kiezen)
-3. Onder **Certificates & secrets** een **client secret** aanmaken
-4. Noteer:
-   - **Directory (tenant) ID** → `MICROSOFT_TENANT_ID`
-   - **Application (client) ID** → `MICROSOFT_CLIENT_ID`
-   - **Client secret value** → `MICROSOFT_CLIENT_SECRET`
-
-### 2. Application permissions
-
-Voeg **application permissions** toe (niet delegated), minimaal:
-
-| Permission | Doel |
-|------------|------|
-| `Sites.Read.All` | Site/drive-items lezen |
-| of gerichter: `Sites.Selected` + site-toegang | Alleen specifieke site (aanbevolen in productie) |
-
-Admin consent is vereist.
-
-De backend gebruikt **OAuth 2.0 client credentials** (`grant_type=client_credentials`, scope `https://graph.microsoft.com/.default`).
-
-### 3. SharePoint-IDs in `.env`
-
-Bepaal (via Graph Explorer of Graph API):
-
-| Variabele | Betekenis |
-|-----------|-----------|
-| `SHAREPOINT_SITE_ID` | Site-ID (context; drive/folder zijn leidend voor browse/download) |
-| `SHAREPOINT_DRIVE_ID` | Documentbibliotheek (drive) |
-| `SHAREPOINT_ROOT_FOLDER_ID` | Startmap voor navigatie. **Tijdens test:** item-ID van **AAA - Test BRA2 Automation**. **Productie later:** alleen deze waarde wisselen naar **RRO - Accounts**. Nooit echte klantmappen als testroot gebruiken. |
-
-`SHAREPOINT_BRANDBOOK_FOLDER_ID` is verouderd en wordt **niet** stilzwijgend gebruikt.
-
-De gebruiker navigeert zelf: Accounts → klantmap → `04. Branding` → `01. Brandbook` → PDF. Er is geen automatische mapherkenning.
-
-### 4. Verbinding testen
-
-1. Vul `.env` volledig in
-2. `npm run backend:dev`
-3. `GET http://localhost:8787/api/sharepoint/items` (rootlisting)
-4. Optioneel: `GET http://localhost:8787/api/sharepoint/items?folderId=...` voor een submap
-5. In de Figma-plugin: bron **SharePoint** → **Open SharePoint-mappen**
-
-`manifest.json` bevat **geen** Microsoft Graph-domeinen. Graph-verkeer loopt uitsluitend server-side.
-
-## Backend starten
-
-```bash
-npm run backend:dev
-```
-
-Of: `npm run backend:start`
-
-Standaard: `http://localhost:8787`
-
-## Plugin builden
-
-```bash
-npm run build
-```
-
-Watch-modus: `npm run watch`
-
-### API-base-URL (development vs productie)
-
-De plugin gebruikt **één** centrale base-URL (`src/config.ts`), gezet tijdens de build:
-
-| Omgeving | Waarde |
-|----------|--------|
-| Development (default) | `http://localhost:8787` |
-| Productie | zet `API_BASE_URL` vóór `npm run build` |
-
-**PowerShell (productie-build):**
-
-```powershell
-$env:API_BASE_URL="https://jouw-hosted-backend.example.com"
-npm run build
-```
-
-**bash:**
-
-```bash
-API_BASE_URL=https://jouw-hosted-backend.example.com npm run build
-```
-
-Voor productie moet die origin ook in `manifest.json` → `networkAccess.allowedDomains` (nu staat alleen localhost in `devAllowedDomains`).
-
-## Plugin in Figma importeren
-
-1. Build de plugin (`npm run build`)
-2. Figma Desktop → **Plugins** → **Development** → **Import plugin from manifest…**
-3. Selecteer `manifest.json` in deze repo
-4. Start de backend lokaal
-5. Open de plugin in een Figma-bestand
-
-## Voor collega’s (geen developers)
-
-Collega’s hoeven **geen** terminal, npm of lokale server te gebruiken. Dat vereist een **eenmalige** setup door IT of een developer:
-
-### 1. Backend één keer online hosten
-
-De plugin praat altijd met een backend (Claude + SharePoint). Die moet **centraal** draaien, bijvoorbeeld op Azure App Service, Railway of Render.
-
-- Zet dezelfde variabelen als in `backend/.env` op de server (vooral `ANTHROPIC_API_KEY` en SharePoint).
-- Controleer: `GET https://jouw-backend/health` → `{ "ok": true }`.
-
-### 2. Team-plugin bouwen (één keer)
-
-```powershell
-$env:API_BASE_URL="https://jouw-backend.azurewebsites.net"
-npm run build:team
-```
-
-Dit zet `manifest.json` → `allowedDomains` op die URL en bouwt `dist/` met de juiste API-adres.
-
-### 3. Plugin delen in Figma
-
-- **Aanbevolen:** publiceer als **organisatie-plugin** in jullie Figma-team (Plugins → Development → Publish).
-- Collega’s installeren de plugin één keer uit jullie org — daarna werkt het direct.
-
-### 4. Wat collega’s wél doen
-
-1. Figma openen → plugin **BRA2 Visual Generator** starten  
-2. Brandbook kiezen (lokaal PDF of SharePoint)  
-3. **Brandbook analyseren** → generators gebruiken  
-
-Geen `npm run backend:dev`, geen `.env`, geen manifest importeren.
-
-### Fout “service niet bereikbaar”
-
-| Wie | Actie |
-|-----|--------|
-| Collega | Even wachten en opnieuw proberen; anders IT pingen |
-| IT / developer | Controleren of de gehoste backend draait (`/health`) |
-
-## Development-flow
-
-1. `npm install` (+ backend)
-2. `backend/.env` instellen (Anthropic; optioneel SharePoint)
-3. `npm run backend:dev`
-4. `npm run watch` (of `npm run build`)
-5. Plugin herladen in Figma na UI/sandbox-wijzigingen
-6. Bron kiezen → PDF laden → **Brandbook analyseren** → generator-knop gebruiken
-
-### SharePoint-flow in de plugin
-
-1. Bron: **SharePoint**
-2. **Open SharePoint-mappen** (start in `SHAREPOINT_ROOT_FOLDER_ID`, bv. RRO - Accounts)
-3. Navigeer via mappen + breadcrumb / **Terug**
-4. Selecteer een PDF → **Gebruik dit brandbook** (tijdelijke download via backend → pdf.js)
-5. Zelfde extract-info als bij lokale upload
-6. **Brandbook analyseren** (bestaande Claude-flow)
-
-Lokale PDF-upload blijft parallel beschikbaar en ongewijzigd in gedrag.
-
-## Beschikbare generators
-
-| Knop | Wat gebeurt er |
-|------|----------------|
-| Genereer Brand Guide | Eén frame uit analyse (geen Claude) |
-| Genereer Website Concept | Vast websiteconcept uit analyse (nu: homepage) |
-| Genereer AI-homepage | Claude-plan → Figma-homepage |
-| Genereer Social Media | Claude → Instagram-portretpost |
-| Genereer Meta Campaign | Claude → display 1200×628 |
-| Business Card (Coming Soon) | Nog niet beschikbaar |
-
-## Scripts
-
-```bash
-npm run build          # Plugin builden
-npm run watch          # Plugin watch
-npm run typecheck      # Plugin + backend TypeScript
-npm test               # Unit tests (plugin + backend)
-npm run check          # typecheck + tests + plugin build
-npm run backend:dev    # Backend watch
-npm run backend:start  # Backend eenmalig
-```
-
-Backend apart:
-
-```bash
-npm run typecheck --prefix backend
-npm test --prefix backend
-```
-
-## Handmatige eindtestchecklist (fase 1)
-
-Voer uit met een echt tekst-PDF-brandbook in de geconfigureerde SharePoint-map. Backend draait lokaal; plugin is opnieuw gebouwd/herladen.
-
-### A. Backend en SharePoint
-
-- [ ] `backend/.env` bevat Anthropic + alle Microsoft/SharePoint-variabelen
-- [ ] `npm run backend:dev` start zonder crash
-- [ ] `GET http://localhost:8787/health` → `{ "ok": true }`
-- [ ] `GET http://localhost:8787/api/sharepoint/items` → JSON met `folder` + `items` (mappen/PDF’s)
-- [ ] Logs tonen geen access tokens of client secrets
-
-### B. Plugin openen
-
-- [ ] Plugin herladen in Figma na `npm run build`
-- [ ] Bronkeuze zichtbaar: **Lokale PDF** / **SharePoint**
-- [ ] Lokale PDF-selectie werkt nog (bestandsnaam, Analyse-knop)
-
-### C. SharePoint-brandbook selecteren
-
-- [ ] Bron **SharePoint** → **Open SharePoint-mappen** → start in RRO - Accounts
-- [ ] Klantmap → 04. Branding → 01. Brandbook openen via UI
-- [ ] Breadcrumb / **Terug** werken
-- [ ] PDF selecteren → **Gebruik dit brandbook** → download + extract
-- [ ] Zichtbaar: bestandsnaam, pagina’s, tekens, tekstpreview
-- [ ] Wisselen Local ↔ SharePoint wist navigatie, selectie en analyse
-
-### D. Analyse controleren
-
-- [ ] **Brandbook analyseren** → extract + Claude-analyse
-- [ ] Overzicht toont merknaam, kleuren, typografie, tone, enz.
-- [ ] Generator-knoppen verschijnen na succes
-- [ ] Bestandsnaam uit SharePoint blijft zichtbaar/bruikbaar in de sessie
-
-### E. AI-homepage controleren
-
-- [ ] **Genereer AI-homepage** → “wordt bedacht…” → “wordt opgebouwd in Figma…”
-- [ ] Frame ~1440 breed, Auto Layout, bewerkbare tekstlagen
-- [ ] Font geladen (of Inter-fallback + notitie)
-- [ ] Geplaatst naast bestaande content; selectie/zoom zonder crash
-- [ ] Interne notities herkenbaar (zie risico: bij AI-homepage onderaan in het page-frame)
-
-### F. Social Media controleren
-
-- [ ] **Genereer Social Media** → frame **1080×1350**
-- [ ] Bewerkbare lagen; designframe vs. notities/wrapper gescheiden
-- [ ] Fout in Social Media blokkeert latere generators niet
-
-### G. Meta Campaign controleren
-
-- [ ] **Genereer Meta Campaign** → frame **1200×628**
-- [ ] Bewerkbare lagen; notities buiten het designframe
-- [ ] Onafhankelijk van eerdere generatorresultaten
-
-### H. Foutscenario’s controleren
-
-- [ ] **Backend uit**: SharePoint-ophalen / analyse → NL-melding “niet bereikbaar”
-- [ ] **SharePoint-config ontbreekt** (tijdelijk vars leeg): duidelijke “niet geconfigureerd”-fout
-- [ ] **Lege map**: melding dat er geen submappen/PDF’s zijn
-- [ ] **Te grote PDF** (boven `SHAREPOINT_MAX_FILE_SIZE_BYTES`): te-groot-melding
-- [ ] **Navigatie buiten root** (handmatig verkeerde folderId): geweigerd met NL-fout
-- [ ] **PDF zonder tekst**: OCR/waarschuwing; analyse niet succesvol afgerond
-- [ ] **Claude API-fout** (ongeldige key): NL-fout, geen secrets in UI
-- [ ] **Onbekend font**: ontwerp verschijnt met Inter-fallback + notitie
-- [ ] **Generatorfout**: foutstatus voor die knop; overige generators blijven bruikbaar
+---
 
 ## Bekende beperkingen
 
-- Alleen **tekst-PDF’s** (embedded text); geen OCR voor scans
-- Geen AI-gegenereerde beelden (placeholders / image briefs)
-- Analyse blijft **binnen de pluginsessie** (geen permanente kennisbank)
-- SharePoint-download is **tijdelijk**; geen opslag van bestanden/analyses op de server
-- Alleen mappen/PDF’s onder `SHAREPOINT_ROOT_FOLDER_ID` (gebruiker navigeert zelf; geen auto-detectie van Branding/Brandbook)
-- Alleen PDF’s downloadbaar; geen permanente serveropslag
-- Eén social-formaat en één campagneformaat
-- Backend moet bereikbaar zijn vanaf de plugin-UI (localhost in development)
+- Alleen **tekst-PDF’s** — geen OCR voor scans
+- Geen AI-beelden — placeholders en briefs wel
+- Analyse blijft in de **pluginsessie** (geen database)
+- SharePoint-download is **tijdelijk** (geen serveropslag)
+- Browse/download alleen onder `SHAREPOINT_ROOT_FOLDER_ID`
+- Backend moet bereikbaar zijn vanaf Figma (localhost in dev, HTTPS in productie)
 
-## pdf.js-bundel
+---
 
-De build gebruikt **FakeWorker** (main thread): offline, geen CDN, kleinere UI dan met geïnline de worker.
+## Troubleshooting
 
-**Risico / vervolgstap:** bij zeer grote PDF’s kan main-thread extractie de UI kort blokkeren. Eventueel later een lokaal worker-bestand (zonder CDN) of lazy-load van pdf.js.
+### Backend bereikbaar?
 
-## Architectuurnotities
+```text
+GET https://bra2-visual-api.onrender.com/health
+```
 
-- Centrale `API_BASE_URL` + `apiUrl()` — geen losse endpoint-URL’s
-- Gedeelde typed API-client (`getJson` / `postJson` / `postBinary`)
-- SharePoint/Graph alleen in de backend (token cache in memory)
-- Gedeelde Claude tool-pipeline
-- Gedeelde AI-generatie-orchestrator in de UI
-- Typed message-handlers i.p.v. groeiende switches
+Verwacht: `{ "ok": true }`
+
+### Plugin kan backend niet bereiken
+
+- Controleer `manifest.json` → `networkAccess.allowedDomains` (moet backend-URL bevatten)
+- Herbouw met `npm run build:team` na URL-wijziging
+- Collega’s moeten de **gepubliceerde** org-plugin gebruiken, niet een oude dev-import
+
+### Analyse duurt lang of time-out
+
+Normaal voor brandbooks met veel pagina’s. De plugin wacht tot 6 minuten. Eerste request na Render cold start duurt extra lang.
+
+### SharePoint werkt niet
+
+- Alle zes Microsoft/SharePoint-vars ingevuld op de server?
+- Admin consent gegeven voor Graph-permissions?
+- `SHAREPOINT_ROOT_FOLDER_ID` wijst naar de juiste map?
+
+### Claude-fouten
+
+- `ANTHROPIC_API_KEY` geldig en ingesteld op de **server** (niet in de plugin)
+- Check Render-logs voor details — fouten in de UI zijn bewust generiek
+
+---
+
+## Licentie & repo
+
+- GitHub: [SandrinePr/BRA2-Plugin](https://github.com/SandrinePr/BRA2-Plugin)
+- Backend productie: `https://bra2-visual-api.onrender.com`

@@ -2,9 +2,10 @@ import type { BrandAnalysisResult } from '../../../shared/brand-analysis';
 import type {
   GenerateSocialPostSuccessResponse,
   SocialMediaPack,
+  SocialMediaSettings,
 } from '../../../shared/social-post';
 import { apiUrl } from '../../config';
-import { ApiClientError, postJson } from '../api/client';
+import { ApiClientError, GENERATION_TIMEOUT_MS, postJson } from '../api/client';
 
 export class SocialPostPlanRequestError extends ApiClientError {
   constructor(message: string, statusCode?: number) {
@@ -16,14 +17,18 @@ export class SocialPostPlanRequestError extends ApiClientError {
 export async function requestSocialPostPlan(input: {
   analysis: BrandAnalysisResult;
   fileName?: string;
+  settings?: SocialMediaSettings;
 }): Promise<SocialMediaPack> {
+  const settings = input.settings;
   try {
     return await postJson({
       path: apiUrl('generateSocialPost'),
       body: {
         analysis: input.analysis,
         fileName: input.fileName,
+        counts: settings?.counts,
       },
+      timeoutMs: GENERATION_TIMEOUT_MS,
       fallbackErrorMessage:
         'Social Media kon niet worden bedacht. Probeer het opnieuw.',
       parseResponse: (payload) => {

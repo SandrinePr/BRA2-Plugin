@@ -19,6 +19,7 @@ import { isPluginToUiMessage } from '../../shared/messages';
 import {
   getLastBrandAnalysis,
   getLastBrandbookExtract,
+  getSocialMediaSettings,
 } from '../brandbook/brandbook-store';
 import {
   frameNameSuccess,
@@ -194,6 +195,7 @@ export function initGenerationUi(options: GenerationUiOptions): {
         requestSocialPostPlan({
           analysis,
           fileName: getLastBrandbookExtract()?.fileName,
+          settings: getSocialMediaSettings(),
         }),
       buildPluginMessage: (plan) => ({
         type: 'GENERATE_SOCIAL_POST',

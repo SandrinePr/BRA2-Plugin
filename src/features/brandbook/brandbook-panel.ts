@@ -20,11 +20,13 @@ import type {
 import type { UiToPluginMessage } from '../../shared/messages';
 import { initGenerationUi } from '../generation/generation-ui';
 import { renderAnalysisOverview } from './analysis-result-view';
+import { createSocialMediaSettings } from './social-media-settings';
 import {
   clearBrandbookSession,
   getLastBrandAnalysis,
   setLastBrandAnalysis,
   setLastBrandbookExtract,
+  setSocialMediaSettings,
 } from './brandbook-store';
 
 /**
@@ -151,6 +153,7 @@ export function initBrandbookPanel(root: HTMLElement): void {
   const statusMessage = root.querySelector<HTMLParagraphElement>('#status-message');
   const extractResult = root.querySelector<HTMLDivElement>('#extract-result');
   const analysisResult = root.querySelector<HTMLDivElement>('#analysis-result');
+  const step2Panel = root.querySelector<HTMLDivElement>('#step-2');
   const generationActions = root.querySelector<HTMLDivElement>('#generation-actions');
   const localPanel = root.querySelector<HTMLDivElement>('#local-source-panel');
   const sharePointPanel = root.querySelector<HTMLDivElement>('#sharepoint-source-panel');
@@ -318,6 +321,10 @@ export function initBrandbookPanel(root: HTMLElement): void {
   });
   generation.hide();
 
+  const socialSettings = step2Panel
+    ? createSocialMediaSettings(step2Panel)
+    : null;
+
   goToStep = (step: number) => {
     currentStep = Math.min(4, Math.max(1, step));
     const meta = STEP_META[currentStep];
@@ -347,6 +354,8 @@ export function initBrandbookPanel(root: HTMLElement): void {
     clearStatus(statusMessage);
     hideElement(extractResult);
     hideElement(analysisResult);
+    socialSettings?.hide();
+    socialSettings?.reset();
     clearBrandbookSession();
     generation.hide();
     selectedFile = null;
@@ -431,7 +440,11 @@ export function initBrandbookPanel(root: HTMLElement): void {
         );
         return;
       }
+      if (socialSettings) {
+        setSocialMediaSettings(socialSettings.readSettings());
+      }
       goToStep(3);
+      return;
     }
   });
 
@@ -666,9 +679,11 @@ export function initBrandbookPanel(root: HTMLElement): void {
       generation,
       setPanelBusy,
       onAnalysisSuccess: () => {
+        socialSettings?.show();
         syncStepNav();
       },
       onAnalysisFailed: () => {
+        socialSettings?.hide();
         syncStepNav();
       },
     });
@@ -824,13 +839,13 @@ async function handleAnalyze(options: {
     if (!extract.hasText) {
       setStatus(
         statusMessage,
-        `${OCR_NOTICE} Huisstijl wordt visueel geanalyseerd…`,
+        `${OCR_NOTICE} Huisstijl wordt visueel geanalyseerd… Dit kan enkele minuten duren.`,
         'info',
       );
     } else {
       setStatus(
         statusMessage,
-        `Huisstijl wordt geanalyseerd (${extract.pageImages.length} pagina-afbeeldingen + tekst)…`,
+        `Huisstijl wordt geanalyseerd (${extract.pageImages.length} pagina-afbeeldingen + tekst)… Dit kan enkele minuten duren.`,
         'info',
       );
     }

@@ -13,14 +13,14 @@ import {
   appendAutoLayoutChild,
   createAutoLayoutFrame,
 } from '../helpers/auto-layout';
-import { resolveBrandTheme, type BrandTheme } from '../helpers/brand-theme';
+import { resolveSocialBrandTheme } from './resolve-social-theme';
 import { createButton, createImagePlaceholder } from '../helpers/button';
 import {
   STRUCTURAL,
   type RgbColor,
   type UsableBrandColor,
 } from '../helpers/colors';
-import { ensureFontStyle } from '../helpers/fonts';
+import { ensureFontStyle, type ResolvedFont } from '../helpers/fonts';
 import { shortImageLabel } from '../helpers/short-image-label';
 import { createText } from '../helpers/text';
 import {
@@ -28,6 +28,18 @@ import {
   resolveFillColor,
   resolveTextColor,
 } from '../ai-homepage/color-refs';
+import type { BrandTheme } from '../helpers/brand-theme';
+
+async function createSocialText(options: {
+  characters: string;
+  font: ResolvedFont;
+  size: number;
+  color: RgbColor;
+  name?: string;
+}): Promise<TextNode> {
+  await figma.loadFontAsync({ family: options.font.family, style: options.font.style });
+  return createText(options);
+}
 
 export type BuiltSocialPost = {
   frame: FrameNode;
@@ -44,7 +56,7 @@ export async function buildSocialPostFrame(
   plan: SocialPostPlan,
   analysis: BrandAnalysisResult,
 ): Promise<BuiltSocialPost> {
-  const theme = await resolveBrandTheme(analysis);
+  const theme = await resolveSocialBrandTheme(analysis);
   const layoutVariant = normalizeSocialPostLayoutVariant(plan.layoutVariant);
   const { width, height } = resolveCanvasSize(plan);
   const frameName =
@@ -63,7 +75,7 @@ export async function buildSocialMediaPackFrames(
   pack: SocialMediaPack,
   analysis: BrandAnalysisResult,
 ): Promise<{ frames: FrameNode[]; frameName: string }> {
-  const theme = await resolveBrandTheme(analysis);
+  const theme = await resolveSocialBrandTheme(analysis);
   const frames: FrameNode[] = [];
 
   for (const post of pack.posts) {
@@ -115,10 +127,14 @@ async function buildPhotoOverlay(
 ): Promise<FrameNode> {
   const photoBase =
     resolveColorReference(plan.backgroundColorReference, analysis)?.rgb ??
-    theme.primary?.rgb ??
-    STRUCTURAL.text;
+    brandPhotoBase(theme);
   const overlay = soften(photoBase, 0.22);
-  const textColor = resolveTextColor(plan.textColorReference, analysis, overlay);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    overlay,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const label = shortImageLabel(plan.imageBrief, 'social');
   const headingSize = socialHeadingSize(width, height, plan.format);
@@ -182,9 +198,14 @@ async function buildSplitVertical(
   const background = resolveFillColor(
     plan.backgroundColorReference,
     analysis,
-    STRUCTURAL.pageBackground,
+    brandSurfaceFallback(theme),
   );
-  const textColor = resolveTextColor(plan.textColorReference, analysis, background);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    background,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const label = shortImageLabel(plan.imageBrief, 'social');
   const headingSize = socialHeadingSize(width, height, plan.format);
@@ -201,7 +222,7 @@ async function buildSplitVertical(
     width,
     height: photoHeight,
     label,
-    fill: theme.primary ? soften(theme.primary.rgb, 0.72) : STRUCTURAL.surface,
+    fill: theme.primary ? soften(theme.primary.rgb, 0.72) : brandPhotoBase(theme),
     textCandidates: [textColor],
   });
   photo.cornerRadius = 0;
@@ -243,9 +264,14 @@ async function buildTypographyCenter(
   const background = resolveFillColor(
     plan.backgroundColorReference,
     analysis,
-    theme.primary ? soften(theme.primary.rgb, 0.88) : STRUCTURAL.pageBackground,
+    theme.primary ? soften(theme.primary.rgb, 0.88) : brandSurfaceFallback(theme),
   );
-  const textColor = resolveTextColor(plan.textColorReference, analysis, background);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    background,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const label = shortImageLabel(plan.imageBrief, 'social');
   const headingSize = Math.min(
@@ -305,9 +331,14 @@ async function buildCollage(
   const background = resolveFillColor(
     plan.backgroundColorReference,
     analysis,
-    STRUCTURAL.pageBackground,
+    brandSurfaceFallback(theme),
   );
-  const textColor = resolveTextColor(plan.textColorReference, analysis, background);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    background,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const label = shortImageLabel(plan.imageBrief, 'social');
   const headingSize = Math.min(48, socialHeadingSize(width, height, plan.format));
@@ -318,7 +349,7 @@ async function buildCollage(
   const cellH = Math.floor((gridHeight - gap) / 2);
   const photoFill = theme.primary
     ? soften(theme.primary.rgb, 0.7)
-    : STRUCTURAL.surface;
+    : brandPhotoBase(theme);
 
   const root = createFeedRoot(background, width, height);
   root.itemSpacing = 0;
@@ -397,9 +428,14 @@ async function buildProductFocus(
   const background = resolveFillColor(
     plan.backgroundColorReference,
     analysis,
-    STRUCTURAL.pageBackground,
+    brandSurfaceFallback(theme),
   );
-  const textColor = resolveTextColor(plan.textColorReference, analysis, background);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    background,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const label = shortImageLabel(plan.imageBrief, 'social');
   const headingSize = socialHeadingSize(width, height, plan.format);
@@ -420,7 +456,7 @@ async function buildProductFocus(
     width: productSize,
     height: productSize,
     label,
-    fill: theme.primary ? soften(theme.primary.rgb, 0.75) : STRUCTURAL.surface,
+    fill: theme.primary ? soften(theme.primary.rgb, 0.75) : brandPhotoBase(theme),
     textCandidates: [textColor],
   });
   product.cornerRadius = 12;
@@ -448,9 +484,14 @@ async function buildQuoteFocus(
   const background = resolveFillColor(
     plan.backgroundColorReference,
     analysis,
-    theme.primary ? soften(theme.primary.rgb, 0.9) : STRUCTURAL.pageBackground,
+    theme.primary ? soften(theme.primary.rgb, 0.9) : brandSurfaceFallback(theme),
   );
-  const textColor = resolveTextColor(plan.textColorReference, analysis, background);
+  const textColor = resolveSocialTextColor(
+    plan.textColorReference,
+    analysis,
+    background,
+    theme,
+  );
   const accent = resolveColorReference(plan.accentColorReference, analysis);
   const quoteSize = Math.min(
     64,
@@ -484,7 +525,7 @@ async function buildQuoteFocus(
     plan.content.body.trim() ||
     plan.content.eyebrow.trim();
   if (quoteText) {
-    const node = await createText({
+    const node = await createSocialText({
       characters: `“${quoteText}”`,
       font: theme.titleFont,
       size: quoteSize,
@@ -500,7 +541,7 @@ async function buildQuoteFocus(
   }
 
   if (plan.content.body.trim() && plan.content.heading.trim()) {
-    const attribution = await createText({
+    const attribution = await createSocialText({
       characters: plan.content.body.trim().slice(0, 80),
       font: theme.bodyFont,
       size: 16,
@@ -542,7 +583,7 @@ async function buildBrandChip(
     stretch: centered,
   });
   row.appendChild(
-    await createText({
+    await createSocialText({
       characters: theme.brandName.trim() || 'Logo',
       font: await ensureFontStyle(theme.titleFont, 'Bold'),
       size: 14,
@@ -574,7 +615,7 @@ async function buildFeedCopy(
   const { eyebrow, heading, body } = plan.content;
 
   if (eyebrow.trim()) {
-    const node = await createText({
+    const node = await createSocialText({
       characters: eyebrow.trim().toUpperCase(),
       font: await ensureFontStyle(theme.bodyFont, 'Medium'),
       size: 11,
@@ -587,7 +628,7 @@ async function buildFeedCopy(
   }
 
   if (heading.trim()) {
-    const node = await createText({
+    const node = await createSocialText({
       characters: heading.trim(),
       font: theme.titleFont,
       size: headingSize,
@@ -607,7 +648,7 @@ async function buildFeedCopy(
       body.trim().length > bodyMax
         ? `${body.trim().slice(0, bodyMax - 3)}…`
         : body.trim();
-    const node = await createText({
+    const node = await createSocialText({
       characters: short,
       font: theme.bodyFont,
       size: 17,
@@ -671,11 +712,17 @@ function socialHeadingSize(
   height: number,
   format: SocialPostFormat,
 ): number {
-  if (format === 'instagram-story' || height >= 1700) return 64;
+  if (
+    format === 'instagram-story' ||
+    format === 'instagram-reel' ||
+    height >= 1700
+  ) {
+    return 64;
+  }
   if (format === 'quote-card') return 48;
   if (height >= 1300) return 52;
   if (Math.min(width, height) <= 1080 && height <= 1100) return 40;
-  if (width >= 1200) return 48;
+  if (height >= 1350) return 48;
   return 44;
 }
 
@@ -685,4 +732,42 @@ function soften(color: RgbColor, amount: number): RgbColor {
     g: color.g + (1 - color.g) * amount,
     b: color.b + (1 - color.b) * amount,
   };
+}
+
+function brandColorCandidates(theme: BrandTheme): RgbColor[] {
+  return theme.usableColors.map((color) => color.rgb);
+}
+
+function brandSurfaceFallback(theme: BrandTheme): RgbColor {
+  const light = theme.usableColors.find((color) => isLightColor(color.rgb));
+  if (light) {
+    return light.rgb;
+  }
+  if (theme.primary) {
+    return soften(theme.primary.rgb, 0.9);
+  }
+  return STRUCTURAL.pageBackground;
+}
+
+function brandPhotoBase(theme: BrandTheme): RgbColor {
+  return (
+    theme.primary?.rgb ??
+    theme.accent?.rgb ??
+    theme.usableColors[0]?.rgb ??
+    STRUCTURAL.surface
+  );
+}
+
+function resolveSocialTextColor(
+  reference: string,
+  analysis: BrandAnalysisResult,
+  background: RgbColor,
+  theme: BrandTheme,
+): RgbColor {
+  return resolveTextColor(reference, analysis, background, brandColorCandidates(theme));
+}
+
+function isLightColor(color: RgbColor): boolean {
+  const luminance = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  return luminance > 0.72;
 }

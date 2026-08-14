@@ -4,7 +4,11 @@ import type {
   BrandAnalysisResult,
 } from '../../../shared/brand-analysis';
 import { apiUrl } from '../../config';
-import { ApiClientError, postJson } from '../api/client';
+import {
+  ApiClientError,
+  BRANDBOOK_ANALYSIS_TIMEOUT_MS,
+  postJson,
+} from '../api/client';
 
 export class BrandAnalysisRequestError extends ApiClientError {
   constructor(message: string, statusCode?: number) {
@@ -24,6 +28,7 @@ export async function requestBrandbookAnalysis(
     return await postJson({
       path: apiUrl('analyzeBrandbook'),
       body: input,
+      timeoutMs: BRANDBOOK_ANALYSIS_TIMEOUT_MS,
       fallbackErrorMessage: 'De analyse-aanvraag is mislukt zonder foutmelding.',
       mapStatusMessage: (status, payload) => {
         if (status === 413) {

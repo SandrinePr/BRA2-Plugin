@@ -4,10 +4,14 @@
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
-  "editorType": ["figma"],
+  "editorType": [
+    "figma"
+  ],
   "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["none"],
+    "allowedDomains": [
+      "https://bra2-visual-api.onrender.com"
+    ],
     "devAllowedDomains": [
       "http://localhost:8787"
     ]

@@ -11,6 +11,14 @@ const requestSchema = z.object({
   analysis: brandAnalysisSchema,
   fileName: z.string().trim().optional(),
   format: z.string().optional(),
+  counts: z
+    .object({
+      instagramPosts: z.number().int().min(0).max(5),
+      linkedinPosts: z.number().int().min(0).max(5),
+      stories: z.number().int().min(0).max(5),
+      reels: z.number().int().min(0).max(5),
+    })
+    .optional(),
 });
 
 export async function generateSocialPostController(
@@ -32,6 +40,7 @@ export async function generateSocialPostController(
       analysis: parsed.data.analysis,
       fileName: parsed.data.fileName,
       format: parsed.data.format,
+      counts: parsed.data.counts,
     });
 
     const body: GenerateSocialPostSuccessResponse = { plan };

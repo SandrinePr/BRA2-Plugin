@@ -39,6 +39,12 @@ export type BinaryDownloadResult = {
 };
 
 const DEFAULT_TIMEOUT_MS = 120_000;
+
+/** Claude generation endpoints (single tool call, no vision pages). */
+export const GENERATION_TIMEOUT_MS = 180_000;
+
+/** Brandbook vision analysis — up to 18 page images; allow Render cold start + Claude. */
+export const BRANDBOOK_ANALYSIS_TIMEOUT_MS = 360_000;
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46] as const; // %PDF
 
 /**

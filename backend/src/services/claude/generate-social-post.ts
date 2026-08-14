@@ -1,11 +1,12 @@
 import type { BrandAnalysisResult } from '../../../../shared/brand-analysis.js';
-import type { SocialMediaPack } from '../../../../shared/social-post.js';
+import type { SocialMediaPack, SocialMediaSettings } from '../../../../shared/social-post.js';
+import { normalizeSocialMediaSettings } from '../../../../shared/social-post.js';
 import {
   socialPostToolInputSchema,
   validateSocialPostPlan,
 } from '../../validation/social-post.js';
 import {
-  SOCIAL_POST_SYSTEM_PROMPT,
+  buildSocialPostSystemPrompt,
   buildSocialPostUserPrompt,
 } from './social-post-prompt.js';
 import { ClaudePipelineError, runClaudeToolPipeline } from './pipeline.js';
@@ -23,18 +24,21 @@ export async function generateSocialPostWithClaude(input: {
   analysis: BrandAnalysisResult;
   fileName?: string;
   format?: string;
+  counts?: SocialMediaSettings['counts'];
 }): Promise<SocialMediaPack> {
+  const settings = normalizeSocialMediaSettings({ counts: input.counts });
+
   try {
     return await runClaudeToolPipeline({
       logLabel: 'social-post',
-      system: SOCIAL_POST_SYSTEM_PROMPT,
-      user: buildSocialPostUserPrompt(input),
+      system: buildSocialPostSystemPrompt(settings),
+      user: buildSocialPostUserPrompt({ ...input, counts: settings.counts }),
       toolName: TOOL_NAME,
       toolDescription:
         'Submit a pack of structured organic social media posts (not website heroes).',
       toolInputSchema: socialPostToolInputSchema,
       maxTokens: 8192,
-      validate: validateSocialPostPlan,
+      validate: (toolInput) => validateSocialPostPlan(toolInput, settings),
       errors: {
         requestFailed:
           'Social Media kon niet worden bedacht. Probeer het later opnieuw.',

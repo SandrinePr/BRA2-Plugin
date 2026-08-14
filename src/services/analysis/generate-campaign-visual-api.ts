@@ -4,7 +4,7 @@ import type {
   GenerateCampaignVisualSuccessResponse,
 } from '../../../shared/campaign-visual';
 import { apiUrl } from '../../config';
-import { ApiClientError, postJson } from '../api/client';
+import { ApiClientError, GENERATION_TIMEOUT_MS, postJson } from '../api/client';
 
 export class CampaignVisualPlanRequestError extends ApiClientError {
   constructor(message: string, statusCode?: number) {
@@ -24,6 +24,7 @@ export async function requestCampaignVisualPlan(input: {
         analysis: input.analysis,
         fileName: input.fileName,
       },
+      timeoutMs: GENERATION_TIMEOUT_MS,
       fallbackErrorMessage:
         'Meta Campaign kon niet worden bedacht. Probeer het opnieuw.',
       parseResponse: (payload) => {
